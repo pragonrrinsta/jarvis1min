@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jarvis</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600&family=IBM+Plex+Mono&display=swap">
+<style>
+:root{--a:#3fd6ee;--bg:#05090d;--p:#0a1218;--l:#1b3542;--t:#d6eef5;--m:#6f8d99;--w:#f0ad45}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg) linear-gradient(#0e1a21 1px,transparent 1px) 0 0/56px 56px;color:var(--t);font:14px 'Chakra Petch',system-ui,sans-serif;min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 32px;border-bottom:1px solid var(--l);background:var(--bg)}
+header b{letter-spacing:3px}small,.m{color:var(--m);font:12px 'IBM Plex Mono',monospace}
+#clock{font:22px 'IBM Plex Mono',monospace;text-align:right}#clock small{display:block}
+button{font:600 12px 'Chakra Petch',sans-serif;color:var(--t);background:#11222c;border:1px solid var(--l);padding:8px 12px;cursor:pointer;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%)}
+button.on,#go{background:var(--a);color:#021015}
+:focus-visible{outline:2px solid var(--a);outline-offset:-2px}
+main{display:grid;grid-template-columns:340px 1fr 340px;gap:24px;padding:24px 32px;align-items:start}
+.col{display:grid;gap:16px;min-width:0}
+section{background:var(--p);border:1px solid var(--l);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}
+h2{display:flex;justify-content:space-between;margin:0;padding:12px 16px;border-bottom:1px solid var(--l);font-size:13px;letter-spacing:1px}
+h2 span{color:var(--a);font:12px 'IBM Plex Mono',monospace}
+.b{padding:12px 16px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:6px 0}
+.big{font:40px 'IBM Plex Mono',monospace}
+.bar{height:8px;margin:4px 0 8px;background:#102029}
+.bar i{display:block;height:100%;width:0;background:var(--a)}
+.bar,.bar i{-webkit-mask:repeating-linear-gradient(90deg,#000 0 10px,transparent 10px 13px)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.scroll{max-height:300px;overflow:auto}
+#apps button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--l);text-transform:capitalize}
+#apps button:hover{color:var(--a);background:#10202a}
+input{width:100%;min-width:0;padding:11px 12px;background:#0e1b23;border:1px solid var(--l);color:var(--t);font:14px 'IBM Plex Mono',monospace}
+.center{text-align:center;justify-items:stretch}
+h1{margin:0;font-size:34px;font-weight:600}h1 em{font-style:normal;color:var(--a)}
+svg{width:100%;max-width:300px;justify-self:center;fill:none;stroke:var(--a)}
+svg text{fill:var(--t);stroke:none;text-anchor:middle;font-family:'IBM Plex Mono',monospace}
+.spin{transform-origin:200px 200px;animation:s 60s linear infinite}
+.rev{animation-direction:reverse;animation-duration:30s}
+.busy .spin{animation-duration:3s}
+@keyframes s{to{transform:rotate(360deg)}}
+form{display:flex;gap:8px;text-align:left}
+#log{text-align:left;margin-bottom:12px}
+#log div{width:fit-content;max-width:85%;margin:8px 0;padding:8px 12px;border:1px solid var(--l);white-space:pre-wrap;overflow-wrap:anywhere}
+#log div.me{margin-left:auto;background:#12303c}
+.warn{color:var(--w)}
+@media(max-width:1100px){main{grid-template-columns:1fr;padding:16px}.center{order:-1}header{padding:12px 16px;flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+</style></head><body>
+<header><div><b>JARVIS</b><br><small id="sys">Connecting</small></div><nav id="pal" aria-label="Color palette"></nav><div id="clock"></div></header>
+<main>
+<div class="col">
+<section><h2>Gemini <span id="ai">…</span></h2><div class="b"><div class="row"><span>Model</span><span class="m" id="model"></span></div><div class="row"><span>System</span><span class="m" id="os"></span></div></div></section>
+<section><h2>Quick launch</h2><div class="b grid" id="quick"></div></section>
+<section><h2>This session</h2><div class="b"><span class="big" id="n">0</span> <small>messages</small><div class="row"><span>Success rate</span><span id="rate">–</span></div><div class="bar"><i id="meter"></i></div></div></section>
+</div>
+<div class="col center">
+<div><h1 id="hi"></h1><p class="m" id="sub">What can I do for you?</p></div>
+<svg id="core" viewBox="0 0 400 400" role="img" aria-label="Jarvis core">
+<circle cx="200" cy="200" r="192" stroke-width="10" stroke-dasharray="1 9" opacity=".45"/>
+<circle class="spin" cx="200" cy="200" r="163" stroke-width="28" stroke-dasharray="95 19" opacity=".5"/>
+<circle class="spin rev" cx="200" cy="200" r="131" stroke-width="3" stroke-dasharray="180 60 90 40"/>
+<circle class="spin" cx="200" cy="200" r="108" stroke-width="6" stroke-dasharray="30 9"/>
+<circle cx="200" cy="200" r="86" stroke-width="10" opacity=".75" style="filter:drop-shadow(0 0 14px var(--a))"/>
+<text x="200" y="215" font-size="48" id="count">–</text><text x="200" y="245" font-size="12" id="state">apps found</text></svg>
+<section><h2>Chat</h2><div class="b"><div class="scroll" id="log" aria-live="polite"><small>Ask a question, or tell me what to open.</small></div><form id="f"><input id="t" placeholder="Message Jarvis" aria-label="Message" autocomplete="off" autofocus><button type="button" id="mic">Speak</button><button id="go">Send</button></form></div></section>
+</div>
+<div class="col">
+<section><h2>Installed apps <span id="total"></span></h2><div class="b"><input id="q" placeholder="Search apps" aria-label="Search apps"><div class="scroll" id="apps"></div></div></section>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let apps=[],n=0,ok=0,busy=false;
+const el=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
+
+function list(){
+  const hits=apps.filter(a=>a.includes($("q").value.toLowerCase()));
+  $("apps").replaceChildren(...hits.map(a=>{const b=el("button",a);b.onclick=()=>run("open "+a);return b}));
+  if(!hits.length)$("apps").append(el("p","No app matches that search.","m"));
+}
+async function status(){
+  try{
+    const s=await (await fetch("/api/status")).json();
+    apps=s.apps;
+    $("count").textContent=$("total").textContent=apps.length;
+    $("model").textContent=s.model;$("os").textContent=$("sys").textContent=s.system;
+    $("ai").textContent=s.ai;$("ai").className=s.ai==="ready"?"":"warn";
+    list();
+    const want=["chrome","google chrome","notepad","calculator","spotify","visual studio code","file explorer","settings","terminal","files"];
+    $("quick").replaceChildren(...want.filter(a=>apps.includes(a)).slice(0,6).map(a=>{const b=el("button",a.replace(/\b\w/g,c=>c.toUpperCase()));b.onclick=()=>run("open "+a);return b}));
+  }catch{$("sys").textContent="Server offline. Run Start Jarvis.bat again."}
+}
+function say(text,cls){
+  const m=el("div",text,cls);$("log").append(m);$("log").scrollTop=$("log").scrollHeight;return m;
+}
+async function run(text,spoken){
+  if(busy||!text.trim())return;
+  busy=true;$("core").classList.add("busy");$("state").textContent="thinking";
+  if(!n)$("log").replaceChildren();
+  say(text,"me");
+  let res;
+  try{
+    const r=await fetch("/api/command",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text})});
+    if(!r.ok)throw 0;
+    res=await r.json();
+  }catch{res={ok:false,reply:"Couldn't reach Jarvis. Check that its window is still open."}}
+  n++;ok+=res.ok;
+  const pct=Math.round(ok/n*100);
+  $("n").textContent=n;$("rate").textContent=pct+"%";$("meter").style.width=pct+"%";
+  say(res.reply,res.ok?"":"warn");
+  if(spoken&&window.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance(res.reply));
+  busy=false;$("core").classList.remove("busy");$("state").textContent="apps found";
+  status();
+}
+$("f").onsubmit=e=>{e.preventDefault();if(busy)return;run($("t").value);$("t").value=""};
+$("q").oninput=list;
+
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR)$("mic").hidden=true;
+else $("mic").onclick=()=>{
+  const r=new SR();
+  r.onresult=e=>run(e.results[0][0].transcript,true);
+  r.onerror=e=>$("sub").textContent="Voice input failed ("+e.error+"). Allow the microphone or type instead.";
+  r.onend=()=>{$("mic").classList.remove("on");$("mic").textContent="Speak"};
+  r.start();$("mic").classList.add("on");$("mic").textContent="Listening";
+};
+
+Object.entries({Cyan:"#3fd6ee",Blue:"#4a9dff",Ember:"#ff9d5c",Ice:"#dbe9f2"}).forEach(([name,color],i)=>{
+  const b=el("button",name,i?"":"on");
+  b.onclick=()=>{document.documentElement.style.setProperty("--a",color);[...$("pal").children].forEach(x=>x.classList.toggle("on",x===b))};
+  $("pal").append(b);
+});
+function tick(){
+  const d=new Date(),h=d.getHours();
+  $("clock").replaceChildren(d.toLocaleTimeString("en-GB"),el("small",d.toDateString()));
+  $("hi").replaceChildren("Good "+(h<12?"morning":h<17?"afternoon":"evening")+", ",el("em","sir."));
+}
+tick();setInterval(tick,1000);status();
+</script></body></html>
